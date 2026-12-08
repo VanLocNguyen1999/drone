@@ -14,6 +14,8 @@
 
 #include "sm_hal_pwm.h"
 
+#include "sm_hal_dshot.h"
+
 #include "sm_hal_io.h"
 
 #include "sm_hal_i2c.h"

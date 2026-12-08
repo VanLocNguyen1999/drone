@@ -92,7 +92,8 @@ sdk/platforms/stm32_f401rc/hal/stm_hal_i2c.c \
 sdk/platforms/stm32_f401rc/hal/stm_hal_io.c \
 sdk/platforms/stm32_f401rc/hal/stm_hal_flash.c \
 sdk/platforms/stm32_f401rc/hal/stm_hal_uart.c \
-sdk/platforms/stm32_f401rc/hal/stm_hal_pwm.c 
+sdk/platforms/stm32_f401rc/hal/stm_hal_pwm.c \
+sdk/platforms/stm32_f401rc/hal/stm_hal_dshot.c 
 C_SOURCES +=  \
 sdk/platforms/stm32_f401rc/app_bsp/sm_app_bsp.c 
 C_SOURCES +=  \
@@ -101,10 +102,9 @@ sdk/common/attitude/attitude.c
 C_SOURCES +=  \
 sdk/services/pid_control/pid_control.c \
 sdk/services/storage/sm_storage.c \
-sdk/services/pid_control/pid_control.c \
-sdk/services/storage/sm_storage.c \
 sdk/services/motor_mix/motor_mix.c \
-sdk/services/motor_output/motor_output.c
+sdk/services/motor_output/motor_output.c \
+sdk/services/esc_dshot/esc_dshot.c
 C_SOURCES +=  \
 sdk/app/main_app.c \
 sdk/app/sm_remote.c \
@@ -195,10 +195,9 @@ C_INCLUDES +=  \
 C_INCLUDES +=  \
 -Isdk/services/storage \
 -Isdk/services/pid_control \
--Isdk/services/storage \
--Isdk/services/pid_control \
 -Isdk/services/motor_mix \
--Isdk/services/motor_output
+-Isdk/services/motor_output \
+-Isdk/services/esc_dshot
 C_INCLUDES +=  \
 -Isdk/app \
 # compile gcc flags

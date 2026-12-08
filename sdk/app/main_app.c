@@ -13,16 +13,28 @@
 
 /* ESC: 400 Hz (chu ky 2500 us), 1000..2000 us. O 500 Hz chu ky chi 2000 us
  * nen xung 2000 us = duty 100%, ESC khong doc duoc -> init se bao loi. */
-/* motor_mix M1 FL, M2 FR, M3 RR, M4 RL
- * -> TIM2 CH1 PA5, CH2 PB3, CH3 PA2, CH4 PA3. Doi bang nay neu day noi khac. */
+/* Thu tu motor cua motor_mix -> kenh TIM2 theo day noi thuc te:
+ *   motor[0] FL (truoc trai, CW)  -> CH4 PA3
+ *   motor[1] FR (truoc phai, CCW) -> CH3 PA2
+ *   motor[2] RR (sau phai, CW)    -> CH1 PA5
+ *   motor[3] RL (sau trai, CCW)   -> CH2 PB3 */
+#if !SM_BSP_MOTOR_DSHOT
 static const sm_motor_output_cfg_t g_motor_out_cfg = {
 		.pwm = NULL,			/* gan trong main_app_drive_init */
-		.channel = { PWM_CHANNEL_1, PWM_CHANNEL_2, PWM_CHANNEL_3, PWM_CHANNEL_4 },
+		.channel = { PWM_CHANNEL_4, PWM_CHANNEL_3, PWM_CHANNEL_1, PWM_CHANNEL_2 },
 		.freq_hz = 400,
 		.us_min = 1000.0f,
 		.us_max = 2000.0f,
 		.mode = MOTOR_OUTPUT_MODE_ESC_US,
 };
+#else
+/* DShot600: cung thu tu motor -> kenh TIM2 nhu PWM o tren */
+static const sm_esc_dshot_cfg_t g_esc_dshot_cfg = {
+		.dshot = NULL,			/* gan trong main_app_drive_init */
+		.channel = { PWM_CHANNEL_4, PWM_CHANNEL_3, PWM_CHANNEL_1, PWM_CHANNEL_2 },
+};
+#endif
+_Static_assert(ESC_DSHOT_NUM == MOTOR_OUTPUT_NUM, "so motor DShot va PWM phai bang nhau");
 
 static main_app_t g_main_app = {
 
@@ -71,12 +83,19 @@ static int32_t main_app_drive_init(main_app_t* _this){
 	mpu_6050_set_gyro_config(mpu,GYRO_CONFIG_1000_DEG_S);
 	mpu_6050_set_accel_config(mpu,ACCEL_CONFIG_8_G);
 
+#if SM_BSP_MOTOR_DSHOT
+	sm_esc_dshot_cfg_t esc_cfg = g_esc_dshot_cfg;
+	esc_cfg.dshot = sm_bsp_get_dshot2();
+	_this->m_drive.m_esc_dshot = sm_esc_dshot_init(&esc_cfg);
+	if(!_this->m_drive.m_esc_dshot) return -1;
+#else
 	_this->m_drive.m_pwm_channel2 = sm_bsp_get_pwm2();
 
 	sm_motor_output_cfg_t out_cfg = g_motor_out_cfg;
 	out_cfg.pwm = _this->m_drive.m_pwm_channel2;
 	_this->m_drive.m_motor_out = sm_motor_output_init(&out_cfg);
 	if(!_this->m_drive.m_motor_out) return -1;
+#endif
 	return 0;
 }
 
@@ -131,4 +150,24 @@ main_app_t* main_app_init(void){
 		return NULL;
 	}
 	return main_app;
+}
+
+int32_t main_app_motor_write(main_app_t* _this, const float m[MOTOR_OUTPUT_NUM]){
+
+	if(!_this) return -1;
+#if SM_BSP_MOTOR_DSHOT
+	return sm_esc_dshot_write(_this->m_drive.m_esc_dshot, m);
+#else
+	return sm_motor_output_write(_this->m_drive.m_motor_out, m);
+#endif
+}
+
+int32_t main_app_motor_stop(main_app_t* _this){
+
+	if(!_this) return -1;
+#if SM_BSP_MOTOR_DSHOT
+	return sm_esc_dshot_stop(_this->m_drive.m_esc_dshot);
+#else
+	return sm_motor_output_stop(_this->m_drive.m_motor_out);
+#endif
 }

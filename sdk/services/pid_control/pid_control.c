@@ -6,6 +6,7 @@
  */
 #include "pid_control.h"
 #include <stdlib.h>
+#include <math.h>
 
 #define _impl(x) ((pi_t*)(x))
 #define PID_PI 3.14159265358979323846f

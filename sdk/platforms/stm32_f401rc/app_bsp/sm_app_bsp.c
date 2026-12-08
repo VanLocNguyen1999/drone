@@ -21,19 +21,28 @@ sm_hal_i2c_t *g_mpu_i2c;
 sm_hal_flash_t *g_flash;
 sm_hal_io_t *g_led;
 sm_hal_pwm_t *g_pwm2;
+sm_hal_dshot_t *g_dshot2;
 sm_hal_uart_t *g_uart1;
 
 static void sm_bsp_io_init(void);
 static void sm_bsp_i2c_init(void);
 static void sm_bsp_flash_init(void);
+#if SM_BSP_MOTOR_DSHOT
+static void sm_bsp_dshot_init(void);
+#else
 static void sm_bsp_pwm_init(void);
+#endif
 static void sm_bsp_uart_init(void);
 void sm_bsp_init(void){
 
 	sm_bsp_io_init();
 	sm_bsp_i2c_init();
 	sm_bsp_flash_init();
+#if SM_BSP_MOTOR_DSHOT
+	sm_bsp_dshot_init();
+#else
 	sm_bsp_pwm_init();
+#endif
 	sm_bsp_uart_init();
 }
 
@@ -65,6 +74,18 @@ sm_hal_flash_t * sm_bsp_get_flash(void){
 	return g_flash;
 }
 
+#if SM_BSP_MOTOR_DSHOT
+static void sm_bsp_dshot_init(void){
+	/* TIM2 clock 84 MHz (APB1 x2) -> DShot600: 140 tick/bit */
+	g_dshot2 = sm_hal_dshot_init(TIM2, 84000000UL, SM_HAL_DSHOT_600);
+
+	sm_hal_dshot_add_channel(g_dshot2, PWM_CHANNEL_1);
+	sm_hal_dshot_add_channel(g_dshot2, PWM_CHANNEL_2);
+	sm_hal_dshot_add_channel(g_dshot2, PWM_CHANNEL_3);
+	sm_hal_dshot_add_channel(g_dshot2, PWM_CHANNEL_4);
+	sm_hal_dshot_start(g_dshot2);
+}
+#else
 static void sm_bsp_pwm_init(void){
 	g_pwm2 = sm_hal_pwm_init(TIM2, 84000000UL, 0.8f, 0.0f);
 
@@ -81,9 +102,14 @@ static void sm_bsp_pwm_init(void){
 	sm_hal_pwm_set_duty(g_pwm2, PWM_CHANNEL_4, 0.0f);
 	sm_hal_pwm_start(g_pwm2);
 }
+#endif
 sm_hal_pwm_t *sm_bsp_get_pwm2(void){
 
 	return g_pwm2;;
+}
+sm_hal_dshot_t *sm_bsp_get_dshot2(void){
+
+	return g_dshot2;
 }
 
 static void sm_bsp_uart_init(void){
